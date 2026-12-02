@@ -332,29 +332,7 @@
       if (ev.key === 'ArrowLeft') appliquer(r, bord, v - pas); else if (ev.key === 'ArrowRight') appliquer(r, bord, v + pas); else return;
       ev.preventDefault(); maj(); sauver();
     });
-  }
-el.addEventListener('pointermove', function (ev) {
-      if (!el.hasPointerCapture(ev.pointerId)) return;
-      var rc = piste.getBoundingClientRect();
-      var decalage = Math.round((ev.clientX - departX) / rc.width * (FIN - DEB) / PAS) * PAS;
-      var duree = debutE - debutS;
-      var nouveauS = Math.max(DEB, Math.min(FIN - duree, debutS + decalage));
-      r.s = nouveauS;
-      r.e = nouveauS + duree;
-      maj();
-    });
-
-    el.addEventListener('pointerup', function () {
-      enGlisse = false;
-      sauver();
-    });
-
-    el.addEventListener('pointercancel', function () {
-      enGlisse = false;
-      sauver();
-    });
-  }
-  
+  } 
   var menu = null;
   function fermerMenu() { if (menu) { menu.remove(); menu = null; } }
   document.addEventListener('click', fermerMenu);
