@@ -85,10 +85,10 @@
   label.note { display:flex; align-items:center; gap:8px; }
   [hidden] { display:none !important; }
   #connexion { position:fixed; inset:0; z-index:100; background:var(--bg); display:grid; place-items:center; padding:20px; }
-  #formConn { width:min(380px,100%); }
-  #formConn h2 { margin:0 0 8px; }
-  #formConn p { color:var(--doux); font-size:14px; }
-  #formConn input { width:100%; background:#232834; color:var(--txt); border:1px solid var(--ligne); border-radius:8px; font:inherit; font-size:16px; padding:10px 12px; min-height:44px; }
+  #formConn, #formChange { width:min(380px,100%); }
+  #formConn h2, #formChange h2 { margin:0 0 8px; }
+  #formConn p, #formChange p { color:var(--doux); font-size:14px; }
+  #formConn input, #formChange input { width:100%; background:#232834; color:var(--txt); border:1px solid var(--ligne); border-radius:8px; font:inherit; font-size:16px; padding:10px 12px; min-height:44px; margin:5px 0; }
 </style>
 </head>
 <body>
@@ -105,24 +105,108 @@
   <button class="suite" id="plusJours" type="button">Afficher 14 jours de plus</button>
 </main>
 
+
 <div id="connexion" hidden>
   <form id="formConn">
     <h2>Connexion</h2>
-    <p>Entrez votre adresse e-mail : vous recevrez un lien de connexion. Accès réservé aux personnes invitées.</p>
-    <input id="mail" type="email" required autocomplete="email" placeholder="vous@exemple.fr">
-    <button class="suite" type="submit">Recevoir le lien</button>
+
+    <p>
+      Accès réservé aux personnes invitées.
+      Connectez-vous avec votre adresse e-mail et votre mot de passe.
+    </p>
+
+    <input
+      id="mail"
+      type="email"
+      required
+      autocomplete="username"
+      placeholder="vous@exemple.fr"
+    >
+
+    <input
+      id="password"
+      type="password"
+      required
+      autocomplete="current-password"
+      placeholder="Votre mot de passe"
+    >
+
+    <button class="suite" type="submit">
+      Se connecter
+    </button>
+
     <p id="msgConn" role="status"></p>
+  </form>
+
+  <form id="formChange" hidden>
+    <h2>Choisir un nouveau mot de passe</h2>
+    <p>Pour terminer votre première connexion, remplacez votre mot de passe provisoire.</p>
+    <input id="nouveauPassword" type="password" required minlength="8"
+      autocomplete="new-password" placeholder="Nouveau mot de passe (8 caractères minimum)">
+    <input id="confirmePassword" type="password" required minlength="8"
+      autocomplete="new-password" placeholder="Confirmer le nouveau mot de passe">
+    <button class="suite" type="submit">Enregistrer le nouveau mot de passe</button>
+    <p id="msgChange" role="status"></p>
   </form>
 </div>
 
-<dialog id="dlgAdmin" aria-labelledby="dlgTitre">
-  <h2 id="dlgTitre">Administration · catégories</h2>
-  <p class="note">Changez le nom ou la couleur, ajoutez ou supprimez des catégories. Elles s’appliqueront à toute l’équipe une fois la base partagée en place.</p>
-  <div id="listeCats"></div>
-  <div class="ligne"><button class="suite" id="ajoutCat" type="button" style="margin:0;flex:1">+ Ajouter une catégorie</button>
-  <button class="suite" id="fermerAdmin" type="button" style="margin:0;width:auto">Fermer</button></div>
-</dialog>
 
+
+<dialog id="dlgAdmin" aria-labelledby="dlgTitre">
+  <h2 id="dlgTitre">Administration</h2>
+
+  <h3>Gestion des catégories</h3>
+  <p class="note">
+    Changez le nom ou la couleur, ajoutez ou supprimez des catégories.
+  </p>
+
+  <div id="listeCats"></div>
+
+  <div class="ligne">
+    <button class="suite" id="ajoutCat" type="button" style="margin:0;flex:1">
+      + Ajouter une catégorie
+    </button>
+  </div>
+
+  <hr>
+
+  <h3>Gestion des utilisateurs</h3>
+  <p class="note">
+    Ajoutez des personnes autorisées à accéder à l'agenda.
+    Vous pourrez ensuite désactiver ou réactiver leur compte.
+  </p>
+
+  <div class="ligne">
+    <input
+      id="nouvelUtilisateurEmail"
+      type="email"
+      placeholder="Adresse e-mail du nouvel utilisateur"
+      autocomplete="off"
+      style="flex:1;min-width:0"
+    >
+    <button
+      class="suite"
+      id="ajouterUtilisateur"
+      type="button"
+      style="margin:0;width:auto"
+    >
+      Ajouter
+    </button>
+  </div>
+
+  <p id="messageUtilisateurs" class="note" aria-live="polite"></p>
+
+  <div id="listeUtilisateurs">
+    <p class="note">La liste des utilisateurs apparaîtra ici.</p>
+  </div>
+
+  <div class="ligne">
+    <button class="suite" id="fermerAdmin" type="button"
+      style="margin:0;width:100%">
+      Fermer
+    </button>
+  </div>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.81.1/dist/umd/supabase.js"></script>
 <script>
 (function () {
@@ -249,7 +333,28 @@
       ev.preventDefault(); maj(); sauver();
     });
   }
+el.addEventListener('pointermove', function (ev) {
+      if (!el.hasPointerCapture(ev.pointerId)) return;
+      var rc = piste.getBoundingClientRect();
+      var decalage = Math.round((ev.clientX - departX) / rc.width * (FIN - DEB) / PAS) * PAS;
+      var duree = debutE - debutS;
+      var nouveauS = Math.max(DEB, Math.min(FIN - duree, debutS + decalage));
+      r.s = nouveauS;
+      r.e = nouveauS + duree;
+      maj();
+    });
 
+    el.addEventListener('pointerup', function () {
+      enGlisse = false;
+      sauver();
+    });
+
+    el.addEventListener('pointercancel', function () {
+      enGlisse = false;
+      sauver();
+    });
+  }
+  
   var menu = null;
   function fermerMenu() { if (menu) { menu.remove(); menu = null; } }
   document.addEventListener('click', fermerMenu);
@@ -362,18 +467,52 @@
           a.setAttribute('aria-valuenow', r.s); b.setAttribute('aria-valuenow', r.e); majEquipe();
         }
         glisser(a, 's', r, piste, maj); glisser(b, 'e', r, piste, maj);
+		        glisserPlage(p, r, piste, maj);
         sel.addEventListener('change', function () { r.c = sel.value; maj(); sauver(); });
         l.querySelector('.x').addEventListener('click', function () { data.plages[k].splice(idx, 1); if (!data.plages[k].length) delete data.plages[k]; sauver(); dessiner(); });
         lignes.appendChild(l); maj();
       });
     }
     sec.querySelector('.plus').addEventListener('click', function () {
-      var L = data.plages[k] = data.plages[k] || [], s = L.length ? Math.min(L[L.length - 1].e, FIN - 30) : 540, e = L.length ? Math.min(s + 60, FIN) : 1020;
+      var L = data.plages[k] = data.plages[k] || [], s = 1080, e = 1200;
       L.push({ s: s, e: e, c: 'none' }); sauver(); dessiner();
     });
     dessiner(); return sec;
   }
+  function glisserPlage(el, r, piste, maj) {
+    var departX = 0, debutS = 0, debutE = 0;
 
+    el.addEventListener('pointerdown', function (ev) {
+      if (ev.target !== el) return;
+      ev.preventDefault();
+      el.setPointerCapture(ev.pointerId);
+      departX = ev.clientX;
+      debutS = r.s;
+      debutE = r.e;
+      enGlisse = true;
+    });
+
+    el.addEventListener('pointermove', function (ev) {
+      if (!el.hasPointerCapture(ev.pointerId)) return;
+      var rc = piste.getBoundingClientRect();
+      var decalage = Math.round((ev.clientX - departX) / rc.width * (FIN - DEB) / PAS) * PAS;
+      var duree = debutE - debutS;
+      var nouveauS = Math.max(DEB, Math.min(FIN - duree, debutS + decalage));
+      r.s = nouveauS;
+      r.e = nouveauS + duree;
+      maj();
+    });
+
+    el.addEventListener('pointerup', function () {
+      enGlisse = false;
+      sauver();
+    });
+
+    el.addEventListener('pointercancel', function () {
+      enGlisse = false;
+      sauver();
+    });
+  }
   function rendre() {
     var cont = document.getElementById('jours'), t = new Date(); cont.innerHTML = '';
     for (var i = 0; i < nb; i++) cont.appendChild(carteJour(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i), i));
@@ -423,22 +562,196 @@
       listeCats.appendChild(l);
     });
   }
-  document.getElementById('bAdmin').addEventListener('click', function () { dessinerCats(); dlg.showModal(); });
+document.getElementById('bAdmin').addEventListener('click', function () {
+  dessinerCats();
+  dlg.showModal();
+  chargerUtilisateurs();
+});
   document.getElementById('ajoutCat').addEventListener('click', function () { CATS['c' + Date.now().toString(36)] = { n: 'Nouvelle catégorie', c: '#a78bfa', o: Object.keys(CATS).length }; sauverCats(); dessinerCats(); });
   document.getElementById('fermerAdmin').addEventListener('click', function () { dlg.close(); });
+
+  async function appelerGestion(action, infos) {
+    var resultat = await sb.functions.invoke('gestion-utilisateurs', {
+      body: Object.assign({ action: action }, infos || {})
+    });
+
+    if (resultat.error) {
+      throw new Error(resultat.error.message || 'Erreur de communication avec Supabase.');
+    }
+
+    if (resultat.data && resultat.data.error) {
+      throw new Error(resultat.data.error);
+    }
+
+    return resultat.data;
+  }
+
+  async function chargerUtilisateurs() {
+    var liste = document.getElementById('listeUtilisateurs');
+    liste.textContent = 'Chargement des utilisateurs...';
+
+    try {
+      var resultat = await appelerGestion('liste');
+      liste.replaceChildren();
+
+      resultat.utilisateurs.forEach(function (u) {
+        var ligne = document.createElement('div');
+        ligne.className = 'ligne';
+
+        var nom = document.createElement('span');
+        nom.textContent = u.email || '(sans e-mail)';
+        nom.style.flex = '1';
+        ligne.appendChild(nom);
+
+        var bouton = document.createElement('button');
+        bouton.type = 'button';
+        bouton.className = 'suite';
+        bouton.style.width = 'auto';
+        bouton.textContent = u.desactive ? 'Réactiver' : 'Désactiver';
+
+        bouton.addEventListener('click', async function () {
+          bouton.disabled = true;
+          try {
+            await appelerGestion(
+              u.desactive ? 'reactiver' : 'desactiver',
+              { id: u.id }
+            );
+            await chargerUtilisateurs();
+          } catch (e) {
+            alert(e.message);
+            bouton.disabled = false;
+          }
+        });
+
+        ligne.appendChild(bouton);
+        liste.appendChild(ligne);
+      });
+
+      if (!resultat.utilisateurs.length) {
+        liste.textContent = 'Aucun utilisateur trouvé.';
+      }
+    } catch (e) {
+      liste.textContent = 'Erreur : ' + e.message;
+    }
+  }
+
+  document.getElementById('ajouterUtilisateur').addEventListener('click', async function () {
+    var champ = document.getElementById('nouvelUtilisateurEmail');
+    var message = document.getElementById('messageUtilisateurs');
+    var bouton = document.getElementById('ajouterUtilisateur');
+    var email = champ.value.trim();
+
+    if (!email) {
+      message.textContent = 'Saisis une adresse e-mail.';
+      return;
+    }
+
+    bouton.disabled = true;
+    message.textContent = 'Création du compte...';
+
+    try {
+      var resultat = await appelerGestion('ajouter', { email: email });
+
+      message.textContent =
+        'Compte créé pour ' + resultat.email +
+        '. Mot de passe provisoire : ' + resultat.motDePasseTemporaire +
+        '. Communique-le à cette personne de manière privée.';
+
+      champ.value = '';
+      await chargerUtilisateurs();
+    } catch (e) {
+      message.textContent = 'Erreur : ' + e.message;
+    } finally {
+      bouton.disabled = false;
+    }
+  });
   majLegende();
   document.getElementById('formConn').addEventListener('submit', async function (e) {
     e.preventDefault();
-    var msg = document.getElementById('msgConn'); msg.textContent = 'Envoi…';
-    var r = await sb.auth.signInWithOtp({ email: document.getElementById('mail').value.trim(), options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
-    msg.textContent = r.error ? 'Impossible d’envoyer le lien : ' + r.error.message : 'Lien envoyé ! Ouvrez le mail sur cet appareil.';
+
+    var msg = document.getElementById('msgConn');
+    msg.textContent = 'Connexion en cours…';
+
+    var email = document.getElementById('mail').value.trim();
+    var password = document.getElementById('password').value;
+
+    var r = await sb.auth.signInWithPassword({
+        email: email,
+        password: password
+    });
+
+    if (r.error) {
+        msg.textContent = 'Connexion impossible. Vérifiez votre email et votre mot de passe.';
+        return;
+    }
+
+    if (r.data.user && r.data.user.user_metadata && r.data.user.user_metadata.must_change_password) {
+      afficherChangementMotDePasse();
+      return;
+    }
+
+    location.reload();
+});
+
+  function afficherChangementMotDePasse() {
+    document.getElementById('connexion').hidden = false;
+    document.getElementById('formConn').hidden = true;
+    document.getElementById('formChange').hidden = false;
+    document.getElementById('msgChange').textContent = '';
+  }
+
+  document.getElementById('formChange').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var msg = document.getElementById('msgChange');
+    var nouveau = document.getElementById('nouveauPassword').value;
+    var confirme = document.getElementById('confirmePassword').value;
+
+    if (nouveau.length < 8) {
+      msg.textContent = 'Le mot de passe doit contenir au moins 8 caractères.';
+      return;
+    }
+    if (nouveau !== confirme) {
+      msg.textContent = 'Les deux mots de passe ne correspondent pas.';
+      return;
+    }
+
+    msg.textContent = 'Enregistrement…';
+    var actuel = await sb.auth.getUser();
+    if (actuel.error || !actuel.data.user) {
+      msg.textContent = 'Votre session a expiré. Reconnectez-vous.';
+      return;
+    }
+
+    var meta = actuel.data.user.user_metadata || {};
+    var r = await sb.auth.updateUser({
+      password: nouveau,
+      data: Object.assign({}, meta, { must_change_password: false })
+    });
+
+    if (r.error) {
+      msg.textContent = 'Impossible de modifier le mot de passe : ' + r.error.message;
+      return;
+    }
+
+    msg.textContent = 'Mot de passe modifié. Ouverture de votre agenda…';
+    location.reload();
   });
   document.getElementById('bSortie').addEventListener('click', async function () { await sb.auth.signOut(); location.reload(); });
   async function demarrer() {
     if (lance) return;
     var s = await sb.auth.getSession();
-    if (!s.data.session) { document.getElementById('connexion').hidden = false; return; }
-    lance = true; document.getElementById('connexion').hidden = true; moi = s.data.session.user;
+    if (!s.data.session) {
+      document.getElementById('connexion').hidden = false;
+      document.getElementById('formConn').hidden = false;
+      document.getElementById('formChange').hidden = true;
+      return;
+    }
+    moi = s.data.session.user;
+    if (moi.user_metadata && moi.user_metadata.must_change_password) {
+      afficherChangementMotDePasse();
+      return;
+    }
+    lance = true; document.getElementById('connexion').hidden = true;
     document.getElementById('bSortie').hidden = false;
     var a = await sb.from('admins').select('user_id').eq('user_id', moi.id).maybeSingle();
     estAdmin = !!a.data; document.getElementById('bAdmin').hidden = !estAdmin;
