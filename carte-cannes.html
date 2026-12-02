@@ -102,6 +102,11 @@
     .barre { bottom:calc(14px + env(safe-area-inset-bottom)); font-size:12px; }
     .trajet-panel { bottom:calc(84px + env(safe-area-inset-bottom)); }
   }
+  [hidden] { display:none !important; }
+  #connexion { position:fixed; inset:0; z-index:6000; background:#0e1015; color:#e9e9f0; display:grid; place-items:center; padding:20px; }
+  #formConn { width:min(380px,100%); }
+  #formConn h2 { margin:0 0 8px; } #formConn p { color:#9aa0ae; font-size:14px; }
+  #formConn input { width:100%; background:#232834; color:#e9e9f0; border:1px solid #2a2f3a; border-radius:8px; font:inherit; font-size:16px; padding:10px 12px; min-height:44px; margin-bottom:10px; }
 </style>
 </head>
 <body>
@@ -144,6 +149,7 @@
       <input type="file" id="fichierImport" accept=".geojson,.json,application/geo+json,application/json" hidden>
       <button class="act" id="export">Exporter</button>
       <a class="act" href="agenda.html">Agenda</a>
+      <button class="act" id="bSortie" type="button" hidden>Quitter</button>
     </div>
   </div>
 
@@ -167,9 +173,19 @@
 
   <div class="barre" id="barre">Choisissez un outil dans la barre du haut. Cliquez sur une balise pour voir sa fiche.</div>
 </div>
+<div id="connexion" hidden>
+  <form id="formConn">
+    <h2>Connexion</h2>
+    <p>Entrez votre adresse e-mail : vous recevrez un lien de connexion. Accès réservé aux personnes invitées.</p>
+    <input id="mail" type="email" required autocomplete="email" placeholder="vous@exemple.fr">
+    <button class="act" type="submit">Recevoir le lien</button>
+    <p id="msgConn" role="status"></p>
+  </form>
+</div>
 <div id="lightbox"><img alt=""></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.81.1/dist/umd/supabase.js"></script>
 <script>
 (function () {
   var COULEURS = { violet:'#6d28d9', noir:'#000000', blanc:'#ffffff' };
@@ -208,12 +224,59 @@
 
   // ---- Utilitaires
   function echapper(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function sauver() {
-    try { localStorage.setItem(CLE, JSON.stringify(balises)); return true; }
-    catch (e) { alert("Stockage plein : impossible d'enregistrer. Supprimez des photos."); return false; }
+  // ---- Données partagées (Supabase)
+  var sb = window.supabase.createClient('https://yivnpmrssaemsagpsffh.supabase.co', 'sb_publishable_V4cReQKBom-QdRjec-MfVA_ZZcDsIoB');
+  var moi = null, estAdmin = false, profils = {}, connues = {}, lance = false, aRafraichir = false, popupOuverte = false;
+  var minSync = null, minRec = null, chaine = Promise.resolve();
+  function peutSuppr(x) { return !!moi && (estAdmin || x.creePar === moi.id); }
+  function signature(b) { return JSON.stringify([b.lat, b.lng, b.couleur, b.nom, b.description, b.dateModif]); }
+  function sauver() { clearTimeout(minSync); minSync = setTimeout(synchro, 400); }      // enregistre les modifications de balises
+  function vider() { clearTimeout(minSync); return synchro(); }
+  function synchro() { minSync = null; chaine = chaine.then(faireSynchro).catch(function (e) { message('⚠ ' + (e.message || e)); }); return chaine; }
+  async function faireSynchro() {
+    if (!moi) return;
+    for (var b of balises) {
+      var sig = signature(b); if (connues[b.id] === sig) continue;
+      var r = await sb.from('balises').upsert({ id: b.id, lat: b.lat, lng: b.lng, couleur: b.couleur, nom: b.nom, description: b.description, date_modif: b.dateModif || null });
+      if (r.error) throw r.error; connues[b.id] = sig;
+    }
   }
-  function charger() {
-    try { var d = JSON.parse(localStorage.getItem(CLE) || '[]'); return Array.isArray(d) ? d : []; } catch (e) { return []; }
+  function dateHeure(x) { return new Date(x).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }); }
+  async function ajouterCommentaire(b, texte, auteur) {
+    await vider(); var nom = auteur != null ? auteur : (profils[moi.id] || '');
+    var r = await sb.from('commentaires').insert({ balise_id: b.id, auteur: nom, texte: texte }).select('id,cree_le,cree_par').single();
+    if (r.error) { alert(r.error.message); return false; }
+    b.commentaires.push({ id: r.data.id, auteur: nom, texte: texte, creePar: r.data.cree_par, date: dateHeure(r.data.cree_le) }); return true;
+  }
+  async function ajouterPhoto(b, dataUrl) {
+    await vider();
+    var blob = await (await fetch(dataUrl)).blob(), chemin = b.id + '/' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '' + Math.floor(Math.random() * 1e6)) + '.jpg';
+    var up = await sb.storage.from('photos').upload(chemin, blob, { contentType: 'image/jpeg' });
+    if (up.error) { alert('Envoi impossible : ' + up.error.message); return false; }
+    var ins = await sb.from('photos').insert({ balise_id: b.id, chemin: chemin }).select('id,cree_par').single();
+    if (ins.error) { alert(ins.error.message); return false; }
+    b.photos.push({ id: ins.data.id, chemin: chemin, creePar: ins.data.cree_par, url: dataUrl }); return true;
+  }
+  // Rechargement depuis le serveur, repoussé tant qu'une fiche est ouverte
+  function planRec() { aRafraichir = true; if (popupOuverte || minSync) return; aRafraichir = false; clearTimeout(minRec); minRec = setTimeout(recharger, 300); }
+  async function recharger() {
+    if (!moi) return;
+    if (popupOuverte || minSync) { aRafraichir = true; return; }
+    var r = await Promise.all([sb.from('balises').select('*'), sb.from('commentaires').select('*').order('cree_le'), sb.from('photos').select('*').order('cree_le'), sb.from('profils').select('user_id,pseudo')]);
+    var err = r.map(function (x) { return x.error; }).filter(Boolean)[0];
+    if (err) { message('⚠ ' + err.message); return; }
+    profils = {}; r[3].data.forEach(function (p) { profils[p.user_id] = p.pseudo; });
+    var urls = {}, chemins = r[2].data.map(function (p) { return p.chemin; });
+    if (chemins.length) { var sg = await sb.storage.from('photos').createSignedUrls(chemins, 3600); (sg.data || []).forEach(function (x) { urls[x.path] = x.signedUrl; }); }
+    Object.keys(marqueurs).forEach(function (k) { map.removeLayer(marqueurs[k]); }); marqueurs = {};
+    balises = r[0].data.map(function (x) {
+      return { id: x.id, lat: x.lat, lng: x.lng, couleur: x.couleur, nom: x.nom, description: x.description, dateModif: x.date_modif || '', creePar: x.cree_par,
+        photos: r[2].data.filter(function (p) { return p.balise_id === x.id; }).map(function (p) { return { id: p.id, chemin: p.chemin, creePar: p.cree_par, url: urls[p.chemin] || '' }; }),
+        commentaires: r[1].data.filter(function (c) { return c.balise_id === x.id; }).map(function (c) { return { id: c.id, auteur: c.auteur, texte: c.texte, creePar: c.cree_par, date: dateHeure(c.cree_le) }; }) };
+    });
+    connues = {}; balises.forEach(function (b) { connues[b.id] = signature(b); });
+    etapes = etapes.filter(function (id) { return trouver(id); });
+    balises.forEach(ajouter); appliquerFiltre(); majNumeros(); rendreListe();
   }
   function trouver(id) { return balises.filter(function (b) { return b.id === id; })[0]; }
   function message(html, boutons) {
@@ -318,11 +381,11 @@
   function fiche(b) {
     var d = document.createElement('div'); d.className = 'fiche';
     var photos = (b.photos || []).map(function (p, i) {
-      return '<div class="vignette"><img src="' + p + '" alt="Photo ' + (i + 1) + ' de ' + echapper(b.nom) + '" data-i="' + i + '">' +
-        '<button class="retirer" data-i="' + i + '" aria-label="Retirer la photo">×</button></div>';
+      return '<div class="vignette"><img src="' + echapper(p.url) + '" alt="Photo ' + (i + 1) + ' de ' + echapper(b.nom) + '" data-i="' + i + '">' +
+        (peutSuppr(p) ? '<button class="retirer" data-i="' + i + '" aria-label="Retirer la photo">×</button>' : '') + '</div>';
     }).join('');
     var coms = (b.commentaires || []).map(function (c, i) {
-      return '<div class="com"><button data-i="' + i + '" aria-label="Supprimer le commentaire">Suppr.</button><small>' +
+      return '<div class="com">' + (peutSuppr(c) ? '<button data-i="' + i + '" aria-label="Supprimer le commentaire">Suppr.</button>' : '') + '<small>' +
         echapper(c.auteur || 'Anonyme') + ' – ' + echapper(c.date) + '</small>' + echapper(c.texte) + '</div>';
     }).join('');
     var auteur = ''; try { auteur = localStorage.getItem(CLE_AUTEUR) || ''; } catch (e) {}
@@ -341,7 +404,6 @@
       '<div class="ligne"><input type="file" class="f-photo" accept="image/*" multiple style="font-size:12px;max-width:100%"></div>' +
       '<div class="titre">Commentaires (' + (b.commentaires || []).length + ')</div>' +
       (coms ? '<div class="liste-com">' + coms + '</div>' : '<p class="vide">Aucun commentaire pour l’instant.</p>') +
-      '<label>Votre nom<input type="text" class="f-auteur" maxlength="40" value="' + echapper(auteur) + '"></label>' +
       '<label>Votre commentaire<textarea class="f-com" maxlength="500"></textarea></label>' +
       '<div class="ligne"><button class="act f-publier">Publier</button><button class="act supp f-supp">Supprimer la balise</button></div>';
 
@@ -356,38 +418,44 @@
         d.querySelectorAll('.ligne .pastille').forEach(function (q) { q.setAttribute('aria-pressed', String(q === p)); });
       });
     });
-    d.querySelectorAll('.photos img').forEach(function (im) { im.addEventListener('click', function () { agrandir(b.photos[+im.dataset.i]); }); });
+    d.querySelectorAll('.photos img').forEach(function (im) { im.addEventListener('click', function () { agrandir(b.photos[+im.dataset.i].url); }); });
     d.querySelectorAll('.photos .retirer').forEach(function (bt) {
-      bt.addEventListener('click', function () { b.photos.splice(+bt.dataset.i, 1); sauver(); rafraichirFiche(b); });
-    });
-    d.querySelector('.f-photo').addEventListener('change', function (e) {
-      var fichiers = Array.prototype.slice.call(e.target.files), restants = fichiers.length;
-      if (!restants) return;
-      b.photos = b.photos || [];
-      fichiers.forEach(function (f) {
-        reduirePhoto(f, function (data) {
-          b.photos.push(data);
-          if (--restants === 0) { if (!sauver()) b.photos.splice(-fichiers.length); rafraichirFiche(b); }
-        });
+      bt.addEventListener('click', async function () {
+        var ph = b.photos[+bt.dataset.i];
+        var r = await sb.from('photos').delete().eq('id', ph.id).select('id');
+        if (r.error || !r.data.length) { alert('Suppression impossible : seul l’auteur de la photo ou un admin peut la retirer.'); return; }
+        sb.storage.from('photos').remove([ph.chemin]); b.photos.splice(+bt.dataset.i, 1); rafraichirFiche(b);
       });
     });
+    d.querySelector('.f-photo').addEventListener('change', async function (e) {
+      var fichiers = Array.prototype.slice.call(e.target.files); if (!fichiers.length) return;
+      message('Envoi des photos…');
+      for (var f of fichiers) { var du = await new Promise(function (ok) { reduirePhoto(f, ok); }); if (!(await ajouterPhoto(b, du))) break; }
+      message('Photos enregistrées.'); rafraichirFiche(b);
+    });
     d.querySelectorAll('.com button').forEach(function (bt) {
-      bt.addEventListener('click', function () { b.commentaires.splice(+bt.dataset.i, 1); sauver(); rafraichirFiche(b); });
+      bt.addEventListener('click', async function () {
+        var c = b.commentaires[+bt.dataset.i];
+        var r = await sb.from('commentaires').delete().eq('id', c.id).select('id');
+        if (r.error || !r.data.length) { alert('Suppression impossible : seul l’auteur du commentaire ou un admin peut le supprimer.'); return; }
+        b.commentaires.splice(+bt.dataset.i, 1); rafraichirFiche(b);
+      });
     });
-    d.querySelector('.f-publier').addEventListener('click', function () {
+    d.querySelector('.f-publier').addEventListener('click', async function () {
       var texte = d.querySelector('.f-com').value.trim(); if (!texte) return;
-      var nom = d.querySelector('.f-auteur').value.trim();
-      try { localStorage.setItem(CLE_AUTEUR, nom); } catch (e) {}
-      b.commentaires = b.commentaires || [];
-      b.commentaires.push({ auteur: nom, texte: texte, date: new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) });
-      sauver(); rafraichirFiche(b);
+      if (await ajouterCommentaire(b, texte)) rafraichirFiche(b);
     });
-    d.querySelector('.f-supp').addEventListener('click', function () {
+    if (!peutSuppr(b)) d.querySelector('.f-supp').hidden = true;
+    d.querySelector('.f-supp').addEventListener('click', async function () {
       if (!confirm('Supprimer cette balise, ses photos et ses commentaires ?')) return;
-      map.removeLayer(marqueurs[b.id]); delete marqueurs[b.id];
+      await vider();
+      var r = await sb.from('balises').delete().eq('id', b.id).select('id');
+      if (r.error || !r.data.length) { alert('Suppression impossible : seul le créateur de la balise ou un admin peut la supprimer.'); return; }
+      var chemins = b.photos.map(function (ph) { return ph.chemin; }); if (chemins.length) sb.storage.from('photos').remove(chemins);
+      map.removeLayer(marqueurs[b.id]); delete marqueurs[b.id]; delete connues[b.id];
       balises = balises.filter(function (x) { return x.id !== b.id; });
       etapes = etapes.filter(function (id) { return id !== b.id; });
-      sauver(); majNumeros(); rendreListe(); planifierCalcul();
+      majNumeros(); rendreListe(); planifierCalcul();
     });
     return d;
   }
@@ -408,8 +476,6 @@
     marqueurs[b.id] = m;
   }
 
-  balises = charger();
-  balises.forEach(ajouter);
   document.getElementById('filtreDate').addEventListener('change', appliquerFiltre);
   appliquerFiltre();
 
@@ -433,7 +499,7 @@
   map.on('click', function (e) {
     if (outil !== 'balise') return;
     var b = { id: 'b' + Date.now() + Math.floor(Math.random() * 1000), lat: e.latlng.lat, lng: e.latlng.lng,
-      couleur: courante, nom: 'Nouvelle balise', description: '', dateModif: aujourdhui(), photos: [], commentaires: [] };
+      couleur: courante, nom: 'Nouvelle balise', description: '', dateModif: aujourdhui(), creePar: moi.id, photos: [], commentaires: [] };
     balises.push(b); ajouter(b); sauver(); appliquerFiltre();
     choisirOutil('balise');            // la pose est unique : l’outil se désactive
     marqueurs[b.id].openPopup();
@@ -547,7 +613,7 @@
   document.getElementById('export').addEventListener('click', function () {
     var geo = { type: 'FeatureCollection', features: balises.map(function (b) {
       return { type: 'Feature',
-        properties: { id: b.id, nom: b.nom, description: b.description, couleur: b.couleur, dateModif: b.dateModif, photos: b.photos, commentaires: b.commentaires },
+        properties: { id: b.id, nom: b.nom, description: b.description, couleur: b.couleur, dateModif: b.dateModif, nbPhotos: b.photos.length, commentaires: b.commentaires.map(function (c) { return { auteur: c.auteur, texte: c.texte, date: c.date }; }) },
         geometry: { type: 'Point', coordinates: [b.lng, b.lat] } };
     }) };
     var a = document.createElement('a');
@@ -580,8 +646,9 @@
             nom: String(pr.nom || 'Balise importée').slice(0, 60),
             description: String(pr.description || '').slice(0, 500),
             dateModif: /^\d{4}-\d{2}-\d{2}$/.test(pr.dateModif || '') ? pr.dateModif : '',
-            photos: (Array.isArray(pr.photos) ? pr.photos : []).filter(function (x) { return typeof x === 'string' && x.indexOf('data:image/') === 0; }),
-            commentaires: (Array.isArray(pr.commentaires) ? pr.commentaires : []).filter(function (c) { return c && typeof c.texte === 'string'; })
+            photos: [], commentaires: [],
+            _photos: (Array.isArray(pr.photos) ? pr.photos : []).filter(function (x) { return typeof x === 'string' && x.indexOf('data:image/') === 0; }),
+            _coms: (Array.isArray(pr.commentaires) ? pr.commentaires : []).filter(function (c) { return c && typeof c.texte === 'string'; })
               .map(function (c) { return { auteur: String(c.auteur || '').slice(0, 40), texte: c.texte.slice(0, 500), date: String(c.date || '') }; })
           });
         });
@@ -597,10 +664,56 @@
       });
       sauver(); appliquerFiltre(); majNumeros(); rendreListe();
       map.fitBounds(L.latLngBounds(nouvelles.map(function (n) { return [n.lat, n.lng]; })), { padding: [80, 80], maxZoom: 16 });
-      message(nouvelles.length + ' balise(s) importée(s).');
+      (async function () {
+        await vider();
+        for (var n of nouvelles) {
+          for (var du of n._photos) await ajouterPhoto(n, du);
+          for (var c of n._coms) await ajouterCommentaire(n, c.texte, c.auteur);
+        }
+        message(nouvelles.length + ' balise(s) importée(s).'); recharger();
+      })();
     };
     lecteur.readAsText(f);
   });
+  map.on('popupopen', function () { popupOuverte = true; });
+  map.on('popupclose', function () { popupOuverte = false; if (aRafraichir) setTimeout(planRec, 100); });
+  document.getElementById('formConn').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var msg = document.getElementById('msgConn'); msg.textContent = 'Envoi…';
+    var r = await sb.auth.signInWithOtp({ email: document.getElementById('mail').value.trim(), options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
+    msg.textContent = r.error ? 'Impossible d’envoyer le lien : ' + r.error.message : 'Lien envoyé ! Ouvrez le mail sur cet appareil.';
+  });
+  document.getElementById('bSortie').addEventListener('click', async function () { await sb.auth.signOut(); location.reload(); });
+  // Reprise unique des balises enregistrées auparavant sur cet appareil
+  async function migrerLocal() {
+    var anciennes = []; try { anciennes = JSON.parse(localStorage.getItem('carte-cannes-balises-v2') || '[]'); } catch (e) {}
+    if (!Array.isArray(anciennes) || !anciennes.length) return;
+    if (!confirm(anciennes.length + ' balise(s) trouvée(s) sur cet appareil. Les envoyer vers la base partagée ?')) return;
+    message('Envoi des balises de cet appareil…');
+    for (var o of anciennes) {
+      var n = { id: 'b' + Date.now() + Math.floor(Math.random() * 1e6), lat: o.lat, lng: o.lng, couleur: ORDRE.indexOf(o.couleur) >= 0 ? o.couleur : 'violet',
+        nom: String(o.nom || 'Balise').slice(0, 60), description: String(o.description || '').slice(0, 500),
+        dateModif: /^\d{4}-\d{2}-\d{2}$/.test(o.dateModif || '') ? o.dateModif : '', creePar: moi.id, photos: [], commentaires: [] };
+      balises.push(n); await vider();
+      for (var du of (o.photos || [])) if (typeof du === 'string' && du.indexOf('data:image/') === 0) await ajouterPhoto(n, du);
+      for (var c of (o.commentaires || [])) if (c && typeof c.texte === 'string') await ajouterCommentaire(n, c.texte.slice(0, 500), String(c.auteur || '').slice(0, 40));
+    }
+    try { localStorage.removeItem('carte-cannes-balises-v2'); } catch (e) {}
+    message(anciennes.length + ' balise(s) envoyée(s).'); recharger();
+  }
+  async function demarrer() {
+    if (lance) return;
+    var s = await sb.auth.getSession();
+    if (!s.data.session) { document.getElementById('connexion').hidden = false; return; }
+    lance = true; document.getElementById('connexion').hidden = true; moi = s.data.session.user;
+    document.getElementById('bSortie').hidden = false;
+    var a = await sb.from('admins').select('user_id').eq('user_id', moi.id).maybeSingle(); estAdmin = !!a.data;
+    await recharger(); await migrerLocal();
+    ['balises', 'commentaires', 'photos', 'profils'].forEach(function (t) { sb.channel('carte-' + t).on('postgres_changes', { event: '*', schema: 'public', table: t }, planRec).subscribe(); });
+  }
+  sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_IN') demarrer(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && moi) planRec(); });
+  demarrer();
 })();
 </script>
 </body>
