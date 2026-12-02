@@ -1,0 +1,936 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795614735730_0",
+        "nom": "Picaud",
+        "description": "collé au 24/11",
+        "couleur": "violet",
+        "dateModif": "2026-11-24",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.002359926700593,
+          43.55070595730152
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795614735731_1",
+        "nom": "Leader",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-21",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.992752254009248,
+          43.55049989602788
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795614735731_2",
+        "nom": "ESSO - Juin",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-24",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.046830952167512,
+          43.54752359283363
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795614735731_3",
+        "nom": "Vagliano",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.026585638523103,
+          43.55467930295492
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795614735731_4",
+        "nom": "Ferry - Portail",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.022157311439515,
+          43.558905069016724
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795614735731_5",
+        "nom": "Ferry - Mur",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.021154165267945,
+          43.55939488105882
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795614735731_6",
+        "nom": "Hespérides - Latéral",
+        "description": "",
+        "couleur": "blanc",
+        "dateModif": "2026-11-24",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.038317620754243,
+          43.5416833128387
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795614735731_7",
+        "nom": "Hespérides - Tribune",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.037555873394013,
+          43.54268459942852
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795614735731_8",
+        "nom": "Exit Cannes",
+        "description": "peut-etre mal placée",
+        "couleur": "blanc",
+        "dateModif": "2026-11-24",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.056685388088227,
+          43.55108891836322
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795614735731_9",
+        "nom": "Boulevard avec un nom de vieux militaire",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.032743990421296,
+          43.54743610945823
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795614735731_10",
+        "nom": "Vauban",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.0160526037216195,
+          43.55467735911211
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795614735731_11",
+        "nom": "Ecole des petits nanfants",
+        "description": "",
+        "couleur": "blanc",
+        "dateModif": "2026-11-24",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.976256668567658,
+          43.55198702054672
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795614735731_12",
+        "nom": "Pierre 2 coikoubertin",
+        "description": "",
+        "couleur": "blanc",
+        "dateModif": "2026-11-24",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.966238617897035,
+          43.55141550252389
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795614735731_13",
+        "nom": "Piscine à bulle",
+        "description": "",
+        "couleur": "blanc",
+        "dateModif": "2026-11-24",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.965205967426301,
+          43.55422832973919
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795513446348774",
+        "nom": "Picaud",
+        "description": "collé au 24/11",
+        "couleur": "violet",
+        "dateModif": "2026-11-24",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.002359926700593,
+          43.55070595730152
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795515303884889",
+        "nom": "Leader",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-21",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.992752254009248,
+          43.55049989602788
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795515676125604",
+        "nom": "ESSO - Juin",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-24",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.046830952167512,
+          43.54752359283363
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795516940205460",
+        "nom": "Vagliano",
+        "description": "",
+        "couleur": "blanc",
+        "dateModif": "2026-11-25",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.026585638523103,
+          43.55467930295492
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795516961773167",
+        "nom": "Ferry - Portail",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.022157311439515,
+          43.558905069016724
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795516981765785",
+        "nom": "Ferry - Mur",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.021154165267945,
+          43.55939488105882
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795517014981297",
+        "nom": "Hespérides - Latéral",
+        "description": "",
+        "couleur": "blanc",
+        "dateModif": "2026-11-24",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.038317620754243,
+          43.5416833128387
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795517044133824",
+        "nom": "Hespérides - Tribune",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.037555873394013,
+          43.54268459942852
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795517069981483",
+        "nom": "Exit Cannes",
+        "description": "peut-etre mal placée",
+        "couleur": "blanc",
+        "dateModif": "2026-11-24",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.056685388088227,
+          43.55108891836322
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795517108893212",
+        "nom": "Boulevard avec un nom de vieux militaire",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.032743990421296,
+          43.54743610945823
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795517143365864",
+        "nom": "Vauban",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.0160526037216195,
+          43.55467735911211
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b179551716686044",
+        "nom": "Ecole des petits nanfants",
+        "description": "",
+        "couleur": "blanc",
+        "dateModif": "2026-11-24",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.976256668567658,
+          43.55198702054672
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795517194317318",
+        "nom": "Pierre 2 coikoubertin",
+        "description": "",
+        "couleur": "blanc",
+        "dateModif": "2026-11-24",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.966238617897035,
+          43.55141550252389
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795517213341798",
+        "nom": "Piscine à bulle",
+        "description": "",
+        "couleur": "blanc",
+        "dateModif": "2026-11-24",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.965205967426301,
+          43.55422832973919
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795526896544361",
+        "nom": "Les Muriers",
+        "description": "",
+        "couleur": "blanc",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.970650851726533,
+          43.55156907422578
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795526932736278",
+        "nom": "Garibony Basket",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-21",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.968212723731995,
+          43.566360665744824
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795526971257802",
+        "nom": "El Rancho Cabron",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.964205503463746,
+          43.566543351267384
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795526990792664",
+        "nom": "Abadie",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-21",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.958229541778565,
+          43.56784156859695
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795527286041911",
+        "nom": "La Frayère - Estérel",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-21",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.975092589855195,
+          43.56148431230892
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b179552730665729",
+        "nom": "La Frayère - Gare TGV",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-21",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.971670091152192,
+          43.55848911439416
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795527336737568",
+        "nom": "Le Bosquet Hsbf TGV",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-21",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.981224119663239,
+          43.55179457120549
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795527366696680",
+        "nom": "QQpart ici wallah ils le remetrons a la fin des travaux",
+        "description": "",
+        "couleur": "blanc",
+        "dateModif": "2026-11-24",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.9774261116981515,
+          43.549755348007274
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795527412729802",
+        "nom": "Veil - Fontaine",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.005036771297456,
+          43.56108586822016
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795527593665924",
+        "nom": "Veil - Virage",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.0030224323272705,
+          43.562557182803445
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b179552761059295",
+        "nom": "Veil - Paumé",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.00343281030655,
+          43.56349787237185
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795527621767775",
+        "nom": "Maison du vieux",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.003424763679505,
+          43.565587161329304
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795527645265201",
+        "nom": "TOC TOC QUI FRAPPE A MA PORTE",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.978448033332826,
+          43.57544179751882
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b179552766976020",
+        "nom": "VAL des Fées ?",
+        "description": "A confirmer",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.9916337728500375,
+          43.577382995995904
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795527722633101",
+        "nom": "Mirandolles",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.9846680760383615,
+          43.567773548922474
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795531041322216",
+        "nom": "Boulistes",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.003663480281831,
+          43.57318767472187
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795531075210688",
+        "nom": "Ecole Ferry",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.0041435956954965,
+          43.57210333387286
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795531135129573",
+        "nom": "Stade Jean Pierre",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.006495893001557,
+          43.57654550963347
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795531181970605",
+        "nom": "Carnot Forever",
+        "description": "",
+        "couleur": "blanc",
+        "dateModif": "2026-11-26",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.016774117946626,
+          43.563583388876964
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795531234265289",
+        "nom": "La Bastière",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.022151947021485,
+          43.57041071262921
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "b1795531304450837",
+        "nom": "Les Orangers",
+        "description": "",
+        "couleur": "violet",
+        "dateModif": "2026-11-23",
+        "photos": [],
+        "commentaires": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.019740641117097,
+          43.57439053178245
+        ]
+      }
+    }
+  ]
+}
