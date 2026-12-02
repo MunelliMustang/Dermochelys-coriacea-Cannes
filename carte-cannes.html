@@ -184,6 +184,22 @@
 </div>
 <div id="lightbox"><img alt=""></div>
 
+     // ----  verification d une connexion 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+var sb = window.supabase.createClient(
+  'https://yivnpmrssaemsagpsffh.supabase.co',
+  'sb_publishable_V4cReQKBom-QdRjec-MfVA_ZZcDsIoB'
+);
+
+(async function () {
+  var resultat = await sb.auth.getSession();
+  if (!resultat.data.session) {
+    window.location.replace('agenda.html');
+  }
+})();
+</script>
+  
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.81.1/dist/umd/supabase.js"></script>
 <script>
