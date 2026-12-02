@@ -452,7 +452,7 @@
       });
     }
     sec.querySelector('.plus').addEventListener('click', function () {
-      var L = data.plages[k] = data.plages[k] || [], s = L.length ? Math.min(L[L.length - 1].e, FIN - 30) : 540, e = L.length ? Math.min(s + 60, FIN) : 1020;
+            var L = data.plages[k] = data.plages[k] || [], s = 1080, e = 1200;
       L.push({ s: s, e: e, c: 'none' }); sauver(); dessiner();
     });
     dessiner(); return sec;
