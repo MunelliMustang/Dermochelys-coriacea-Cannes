@@ -474,12 +474,45 @@ el.addEventListener('pointermove', function (ev) {
       });
     }
     sec.querySelector('.plus').addEventListener('click', function () {
-      var L = data.plages[k] = data.plages[k] || [], s = L.length ? Math.min(L[L.length - 1].e, FIN - 30) : 540, e = L.length ? Math.min(s + 60, FIN) : 1020;
+      var L = data.plages[k] = data.plages[k] || [], s = 1080, e = 1200;
       L.push({ s: s, e: e, c: 'none' }); sauver(); dessiner();
     });
     dessiner(); return sec;
   }
+  function glisserPlage(el, r, piste, maj) {
+    var departX = 0, debutS = 0, debutE = 0;
 
+    el.addEventListener('pointerdown', function (ev) {
+      if (ev.target !== el) return;
+      ev.preventDefault();
+      el.setPointerCapture(ev.pointerId);
+      departX = ev.clientX;
+      debutS = r.s;
+      debutE = r.e;
+      enGlisse = true;
+    });
+
+    el.addEventListener('pointermove', function (ev) {
+      if (!el.hasPointerCapture(ev.pointerId)) return;
+      var rc = piste.getBoundingClientRect();
+      var decalage = Math.round((ev.clientX - departX) / rc.width * (FIN - DEB) / PAS) * PAS;
+      var duree = debutE - debutS;
+      var nouveauS = Math.max(DEB, Math.min(FIN - duree, debutS + decalage));
+      r.s = nouveauS;
+      r.e = nouveauS + duree;
+      maj();
+    });
+
+    el.addEventListener('pointerup', function () {
+      enGlisse = false;
+      sauver();
+    });
+
+    el.addEventListener('pointercancel', function () {
+      enGlisse = false;
+      sauver();
+    });
+  }
   function rendre() {
     var cont = document.getElementById('jours'), t = new Date(); cont.innerHTML = '';
     for (var i = 0; i < nb; i++) cont.appendChild(carteJour(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i), i));
