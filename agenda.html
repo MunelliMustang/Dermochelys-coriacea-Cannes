@@ -100,7 +100,6 @@
 </header>
 <main>
   <p class="note">Faites glisser les deux curseurs d’une plage (pas de 30 min, de 6 h à 22 h). Le fond de chaque journée suit le lever et le coucher du soleil à Cannes (points jaune et orange). La fine barre sous la réglette indique combien de personnes sont disponibles : survolez-la ou touchez-la pour voir qui. Vos plages sont partagées avec l’équipe.</p>
-  <label class="note"><input type="checkbox" id="demo"> Aperçu avec 4 collègues fictifs (données de démonstration)</label>
   <div id="jours"></div>
   <button class="suite" id="plusJours" type="button">Afficher 14 jours de plus</button>
 </main>
@@ -217,8 +216,7 @@
                       reunion:{n:'Réunion',c:'#f472b6'}, conges:{n:'Congés',c:'#fbbf24'} };
   var HUMEURS = { chaud:{e:'🔥',n:'Chaud !'}, dispo:{e:'👍',n:'Disponible'}, besoin:{e:'🙄',n:'Si besoin de moi'}, absent:{e:'⛔',n:'Pas dispo'} };
   var CATS = JSON.parse(JSON.stringify(CATS_DEFAUT));
-  var data = { plages: {}, humeur: {}, pseudo: '', demo: false };
-  try { data.demo = localStorage.getItem('agenda-demo') === '1'; } catch (e) {}
+  var data = { plages: {}, humeur: {}, pseudo: '' };
   var autres = {}, profils = {}, connus = {}, humConnues = {}, moi = null, estAdmin = false, lance = false;
   var enGlisse = false, aRafraichir = false, syncEnCours = false, minSync = null, minRec = null;
   function pct(m) { return (m - DEB) / (FIN - DEB) * 100; }
@@ -354,22 +352,12 @@
     menu.firstChild.focus();
   }
 
-  // ---- Équipe : pour l'instant moi (+ collègues fictifs en démo) ; sera remplacé par les données partagées
-  var DEMO = ['Léa', 'Marc', 'Sam', 'Inès'];
-  function alea(str, i) { var h = 2166136261; str += '|' + i; for (var c = 0; c < str.length; c++) { h ^= str.charCodeAt(c); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; }
-  function plagesDemo(k) {
-    var out = [];
-    DEMO.forEach(function (n, i) {
-      if (alea(k, i * 3) < 0.25) return;
-      var s = DEB + Math.floor(alea(k, i * 3 + 1) * 20) * PAS, l = (4 + Math.floor(alea(k, i * 3 + 2) * 9)) * PAS;
-      out.push({ id: n, nom: n, s: s, e: Math.min(FIN, s + l) });
-    });
-    return out;
-  }
-  function equipe(k) {
-    var L = (data.plages[k] || []).map(function (r) { return { id: 'moi', nom: (data.pseudo || 'Moi') + ' (vous)', s: r.s, e: r.e }; }).concat(autres[k] || []);
-    return data.demo ? L.concat(plagesDemo(k)) : L;
-  }
+  // ---- Équipe : données réelles
+function equipe(k) {
+  return (data.plages[k] || []).map(function (r) {
+    return { id: 'moi', nom: (data.pseudo || 'Moi') + ' (vous)', s: r.s, e: r.e };
+  }).concat(autres[k] || []);
+}
   var tip = null;
   function fermerTip() { if (tip) { tip.remove(); tip = null; } }
   document.addEventListener('click', fermerTip);
@@ -495,15 +483,13 @@
     var cont = document.getElementById('jours'), t = new Date(); cont.innerHTML = '';
     for (var i = 0; i < nb; i++) cont.appendChild(carteJour(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i), i));
   }
-  var cPseudo = document.getElementById('pseudo'), cDemo = document.getElementById('demo');
+	var cPseudo = document.getElementById('pseudo');
   cPseudo.addEventListener('change', async function () {
     var p = cPseudo.value.trim().slice(0, 24); if (!p || !moi) { cPseudo.value = data.pseudo; return; }
     var r = await sb.from('profils').upsert({ user_id: moi.id, pseudo: p });
     if (r.error) { alert(r.error.code === '23505' ? 'Ce pseudo est déjà pris, choisissez-en un autre.' : r.error.message); cPseudo.value = data.pseudo; return; }
     data.pseudo = p; profils[moi.id] = p; rendre();
   });
-  cDemo.checked = !!data.demo;
-  cDemo.addEventListener('change', function () { data.demo = cDemo.checked; try { localStorage.setItem('agenda-demo', data.demo ? '1' : '0'); } catch (e) {} rendre(); });
   document.getElementById('plusJours').addEventListener('click', function () { nb += 14; recharger(); });
   function majLegende() {
     var lg = document.getElementById('legende'); lg.innerHTML = '';
