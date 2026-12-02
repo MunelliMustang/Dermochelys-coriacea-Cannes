@@ -85,10 +85,10 @@
   label.note { display:flex; align-items:center; gap:8px; }
   [hidden] { display:none !important; }
   #connexion { position:fixed; inset:0; z-index:100; background:var(--bg); display:grid; place-items:center; padding:20px; }
-  #formConn { width:min(380px,100%); }
-  #formConn h2 { margin:0 0 8px; }
-  #formConn p { color:var(--doux); font-size:14px; }
-  #formConn input { width:100%; background:#232834; color:var(--txt); border:1px solid var(--ligne); border-radius:8px; font:inherit; font-size:16px; padding:10px 12px; min-height:44px; }
+  #formConn, #formChange { width:min(380px,100%); }
+  #formConn h2, #formChange h2 { margin:0 0 8px; }
+  #formConn p, #formChange p { color:var(--doux); font-size:14px; }
+  #formConn input, #formChange input { width:100%; background:#232834; color:var(--txt); border:1px solid var(--ligne); border-radius:8px; font:inherit; font-size:16px; padding:10px 12px; min-height:44px; margin:5px 0; }
 </style>
 </head>
 <body>
@@ -105,15 +105,51 @@
   <button class="suite" id="plusJours" type="button">Afficher 14 jours de plus</button>
 </main>
 
+
 <div id="connexion" hidden>
   <form id="formConn">
     <h2>Connexion</h2>
-    <p>Entrez votre adresse e-mail : vous recevrez un lien de connexion. Accès réservé aux personnes invitées.</p>
-    <input id="mail" type="email" required autocomplete="email" placeholder="vous@exemple.fr">
-    <button class="suite" type="submit">Recevoir le lien</button>
+
+    <p>
+      Accès réservé aux personnes invitées.
+      Connectez-vous avec votre adresse e-mail et votre mot de passe.
+    </p>
+
+    <input
+      id="mail"
+      type="email"
+      required
+      autocomplete="username"
+      placeholder="vous@exemple.fr"
+    >
+
+    <input
+      id="password"
+      type="password"
+      required
+      autocomplete="current-password"
+      placeholder="Votre mot de passe"
+    >
+
+    <button class="suite" type="submit">
+      Se connecter
+    </button>
+
     <p id="msgConn" role="status"></p>
   </form>
+
+  <form id="formChange" hidden>
+    <h2>Choisir un nouveau mot de passe</h2>
+    <p>Pour terminer votre première connexion, remplacez votre mot de passe provisoire.</p>
+    <input id="nouveauPassword" type="password" required minlength="8"
+      autocomplete="new-password" placeholder="Nouveau mot de passe (8 caractères minimum)">
+    <input id="confirmePassword" type="password" required minlength="8"
+      autocomplete="new-password" placeholder="Confirmer le nouveau mot de passe">
+    <button class="suite" type="submit">Enregistrer le nouveau mot de passe</button>
+    <p id="msgChange" role="status"></p>
+  </form>
 </div>
+
 
 <dialog id="dlgAdmin" aria-labelledby="dlgTitre">
   <h2 id="dlgTitre">Administration · catégories</h2>
@@ -429,16 +465,90 @@
   majLegende();
   document.getElementById('formConn').addEventListener('submit', async function (e) {
     e.preventDefault();
-    var msg = document.getElementById('msgConn'); msg.textContent = 'Envoi…';
-    var r = await sb.auth.signInWithOtp({ email: document.getElementById('mail').value.trim(), options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
-    msg.textContent = r.error ? 'Impossible d’envoyer le lien : ' + r.error.message : 'Lien envoyé ! Ouvrez le mail sur cet appareil.';
+
+    var msg = document.getElementById('msgConn');
+    msg.textContent = 'Connexion en cours…';
+
+    var email = document.getElementById('mail').value.trim();
+    var password = document.getElementById('password').value;
+
+    var r = await sb.auth.signInWithPassword({
+        email: email,
+        password: password
+    });
+
+    if (r.error) {
+        msg.textContent = 'Connexion impossible. Vérifiez votre email et votre mot de passe.';
+        return;
+    }
+
+    if (r.data.user && r.data.user.user_metadata && r.data.user.user_metadata.must_change_password) {
+      afficherChangementMotDePasse();
+      return;
+    }
+
+    location.reload();
+});
+
+  function afficherChangementMotDePasse() {
+    document.getElementById('connexion').hidden = false;
+    document.getElementById('formConn').hidden = true;
+    document.getElementById('formChange').hidden = false;
+    document.getElementById('msgChange').textContent = '';
+  }
+
+  document.getElementById('formChange').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var msg = document.getElementById('msgChange');
+    var nouveau = document.getElementById('nouveauPassword').value;
+    var confirme = document.getElementById('confirmePassword').value;
+
+    if (nouveau.length < 8) {
+      msg.textContent = 'Le mot de passe doit contenir au moins 8 caractères.';
+      return;
+    }
+    if (nouveau !== confirme) {
+      msg.textContent = 'Les deux mots de passe ne correspondent pas.';
+      return;
+    }
+
+    msg.textContent = 'Enregistrement…';
+    var actuel = await sb.auth.getUser();
+    if (actuel.error || !actuel.data.user) {
+      msg.textContent = 'Votre session a expiré. Reconnectez-vous.';
+      return;
+    }
+
+    var meta = actuel.data.user.user_metadata || {};
+    var r = await sb.auth.updateUser({
+      password: nouveau,
+      data: Object.assign({}, meta, { must_change_password: false })
+    });
+
+    if (r.error) {
+      msg.textContent = 'Impossible de modifier le mot de passe : ' + r.error.message;
+      return;
+    }
+
+    msg.textContent = 'Mot de passe modifié. Ouverture de votre agenda…';
+    location.reload();
   });
   document.getElementById('bSortie').addEventListener('click', async function () { await sb.auth.signOut(); location.reload(); });
   async function demarrer() {
     if (lance) return;
     var s = await sb.auth.getSession();
-    if (!s.data.session) { document.getElementById('connexion').hidden = false; return; }
-    lance = true; document.getElementById('connexion').hidden = true; moi = s.data.session.user;
+    if (!s.data.session) {
+      document.getElementById('connexion').hidden = false;
+      document.getElementById('formConn').hidden = false;
+      document.getElementById('formChange').hidden = true;
+      return;
+    }
+    moi = s.data.session.user;
+    if (moi.user_metadata && moi.user_metadata.must_change_password) {
+      afficherChangementMotDePasse();
+      return;
+    }
+    lance = true; document.getElementById('connexion').hidden = true;
     document.getElementById('bSortie').hidden = false;
     var a = await sb.from('admins').select('user_id').eq('user_id', moi.id).maybeSingle();
     estAdmin = !!a.data; document.getElementById('bAdmin').hidden = !estAdmin;
