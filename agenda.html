@@ -724,7 +724,126 @@ document.getElementById('bAdmin').addEventListener('click', function () {
   }
   sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_IN') demarrer(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && moi) planRec(); });
-  demarrer();
+	
+  // ===== Grille 3 semaines + réunions (à coller juste avant le dernier « demarrer(); ») =====
+  var reunions = [], jourOuvert = null;
+  nb = 21;
+  var st = document.createElement('style');
+  st.textContent = 'main>.note,#plusJours,#legende{display:none}' +
+    '.grille{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.grille>b{font-size:12px;color:var(--doux);text-align:center}' +
+    '.case{min-height:clamp(78px,calc((100dvh - 240px)/3),140px);background:var(--carte);color:var(--txt);border:1px solid var(--ligne);border-radius:8px;padding:4px;font:12px/1.5 system-ui;display:flex;flex-direction:column;align-items:flex-start;gap:2px;cursor:pointer;overflow:hidden;text-align:left}' +
+    '.case.we{background:#201c18}.case.auj{border:2px solid var(--accent)}.case:disabled{opacity:.35;cursor:default}' +
+    '.case i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:2px}.rdv{font-size:11px;border:1px solid var(--accent);border-radius:4px;padding:0 2px;background:var(--accent);white-space:nowrap}.rdv.prop{background:none;border-style:dashed}' +
+    '.voile{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:10px}.boite{width:min(640px,100%);max-height:92dvh;overflow:auto;background:var(--bg);border-radius:14px;padding:10px}' +
+    '.bloc{border:1px solid var(--accent);border-radius:10px;padding:8px 10px;margin:0 0 8px}.bloc .suite{width:auto;display:inline-block;margin:6px 6px 0 0}.bloc input:not([type=checkbox]){width:100%;font-size:16px;padding:8px;margin:3px 0;background:#232834;color:var(--txt);border:1px solid var(--ligne);border-radius:8px}';
+  document.head.appendChild(st);
+  var bandeau = document.createElement('div'), grille = document.createElement('div'), voile = document.createElement('div');
+  grille.className = 'grille'; voile.className = 'voile'; voile.hidden = true;
+  var cj = document.getElementById('jours'); cj.before(bandeau, grille); cj.hidden = true; document.body.appendChild(voile);
+
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
+  function bouton(txt, action) { var b = el('button', 'suite', txt); b.type = 'button'; b.addEventListener('click', action); return b; }
+  async function executer(requete) { var r = await requete; if (r.error) alert(r.error.message); await recharger(); }
+
+  function blocReunion(m) {
+    var d = el('div', 'bloc'), moiR = m.reponses.find(function (x) { return x.utilisateur === moi.id; });
+    d.appendChild(el('b', '', (m.statut === 'confirmee' ? '◆ ' : '◇ Proposition : ') + m.titre));
+    d.appendChild(el('div', '', new Date(m.jour + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + hm(m.debut) + ' à ' + hm(m.fin) + (m.lieu ? ', ' + m.lieu : '')));
+    [[true, 'Oui'], [false, 'Non'], [null, 'En attente']].forEach(function (g) {
+      var noms = m.reponses.filter(function (x) { return x.reponse === g[0]; }).map(function (x) { return profils[x.utilisateur] || 'Anonyme'; });
+      if (noms.length) d.appendChild(el('div', 'd', g[1] + ' : ' + noms.join(', ')));
+    });
+    if (moiR) [[true, 'Oui'], [false, 'Non']].forEach(function (c) {
+      d.appendChild(bouton((moiR.reponse === c[0] ? '✓ ' : '') + c[1], function () { executer(sb.from('reunion_reponses').update({ reponse: c[0] }).eq('reunion_id', m.id).eq('utilisateur', moi.id)); }));
+    });
+    if (m.createur === moi.id) {
+      if (m.statut !== 'confirmee') d.appendChild(bouton('Confirmer', function () { executer(sb.from('reunions').update({ statut: 'confirmee' }).eq('id', m.id)); }));
+      d.appendChild(bouton('Annuler la réunion', function () { if (confirm('Annuler cette réunion ?')) executer(sb.from('reunions').delete().eq('id', m.id)); }));
+    }
+    return d;
+  }
+
+  function formulaire(k) {
+    var f = el('form', 'bloc'); f.appendChild(el('b', '', 'Proposer une réunion'));
+    function champ(type, hint, val) { var i = el('input'); i.type = type; i.placeholder = hint; i.value = val; i.setAttribute('aria-label', hint); f.appendChild(i); return i; }
+    var titre = champ('text', 'Titre', ''), h1 = champ('time', 'Début', '14:00'), h2 = champ('time', 'Fin', '15:00'), lieu = champ('text', 'Lieu (facultatif)', '');
+    titre.required = h1.required = h2.required = true;
+    var coches = Object.keys(profils).filter(function (id) { return id !== moi.id; }).map(function (id) {
+      var l = el('label', 'note'), c = el('input'); c.type = 'checkbox'; c.checked = true; c.value = id; l.append(c, profils[id]); f.appendChild(l); return c;
+    });
+    var ok = el('button', 'suite', 'Envoyer la proposition'); f.appendChild(ok);
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var min = function (v) { return +v.slice(0, 2) * 60 + +v.slice(3, 5); };
+      if (min(h2.value) <= min(h1.value)) { alert('La fin doit être après le début.'); return; }
+      ok.disabled = true;
+      var r = await sb.from('reunions').insert({ titre: titre.value.trim(), jour: k, debut: min(h1.value), fin: min(h2.value), lieu: lieu.value.trim() }).select('id').single();
+      if (r.error) { alert(r.error.message); ok.disabled = false; return; }
+      var lignes = coches.filter(function (c) { return c.checked; }).map(function (c) { return { reunion_id: r.data.id, utilisateur: c.value, reponse: null }; });
+      lignes.push({ reunion_id: r.data.id, utilisateur: moi.id, reponse: true });
+      var r2 = await sb.from('reunion_reponses').insert(lignes);
+      if (r2.error) { alert(r2.error.message); await sb.from('reunions').delete().eq('id', r.data.id); }
+      await recharger();
+    });
+    return f;
+  }
+
+  function dessinerPopup() {
+    var dt = jourOuvert, k = cle(dt), t = new Date(), boite = el('div', 'boite');
+    var i = Math.round((dt - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 86400000);
+    boite.appendChild(bouton('Fermer', fermerJour));
+    boite.appendChild(carteJour(dt, i));
+    reunions.filter(function (m) { return m.jour === k; }).forEach(function (m) { boite.appendChild(blocReunion(m)); });
+    boite.appendChild(formulaire(k));
+    voile.replaceChildren(boite); voile.hidden = false;
+  }
+  function fermerJour() { jourOuvert = null; voile.hidden = true; voile.replaceChildren(); fermerMenu(); fermerTip(); rendre(); }
+  voile.addEventListener('pointerdown', function (e) { if (e.target === voile) fermerJour(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && jourOuvert) fermerJour(); });
+
+  rendre = function () {
+    var t = new Date(), auj = cle(t), lundi = t.getDate() - (t.getDay() + 6) % 7;
+    grille.replaceChildren();
+    ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].forEach(function (j) { grille.appendChild(el('b', '', j)); });
+    for (var n = 0; n < 21; n++) (function (dt) {
+      var k = cle(dt), c = el('button', 'case' + (n % 7 > 4 ? ' we' : '') + (k === auj ? ' auj' : ''));
+      c.type = 'button'; c.disabled = k < auj;
+      c.setAttribute('aria-label', dt.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
+      var h = HUMEURS[data.humeur[k]];
+      c.appendChild(el('span', '', dt.getDate() + (h ? ' ' + h.e : '')));
+      reunions.filter(function (m) { return m.jour === k; }).forEach(function (m) {
+        var p = m.statut !== 'confirmee';
+        c.appendChild(el('span', 'rdv' + (p ? ' prop' : ''), (p ? '◇' : '◆') + hm(m.debut)));
+      });
+      var points = el('span');
+      (data.plages[k] || []).forEach(function (r) { var i = el('i'); i.style.background = (CATS[r.c] || CATS.none).c; points.appendChild(i); });
+      c.appendChild(points);
+      var qui = new Set(equipe(k).map(function (r) { return r.id; })).size;
+      if (qui) c.appendChild(el('span', 'd', '👥 ' + qui));
+      c.addEventListener('click', function (e) { e.stopPropagation(); jourOuvert = dt; dessinerPopup(); });
+      grille.appendChild(c);
+    })(new Date(t.getFullYear(), t.getMonth(), lundi + n));
+    bandeau.replaceChildren();
+    var attente = reunions.filter(function (m) { return m.reponses.some(function (x) { return x.utilisateur === moi?.id && x.reponse === null; }); });
+    if (attente.length) {
+      bandeau.appendChild(el('p', '', '🔔 ' + attente.length + (attente.length > 1 ? ' réunions attendent' : ' réunion attend') + ' votre réponse'));
+      attente.forEach(function (m) { bandeau.appendChild(blocReunion(m)); });
+    }
+    if (jourOuvert) dessinerPopup();
+  };
+
+  var rechargerBase = recharger;
+  recharger = async function () {
+    if (!moi) return;
+    // Ne pas reconstruire la fenêtre pendant une saisie
+    if (voile.contains(document.activeElement) && document.activeElement.matches('input:not([type=checkbox])')) { setTimeout(planRec, 3000); return; }
+    var r = await sb.from('reunions').select('*, reponses:reunion_reponses(utilisateur,reponse)').gte('jour', cle(new Date())).order('jour').order('debut');
+    if (!r.error) reunions = r.data;
+    await rechargerBase();
+    if (r.error) etat('⚠ ' + r.error.message);
+  };
+  ['reunions', 'reunion_reponses'].forEach(function (t) { sb.channel('agenda-' + t).on('postgres_changes', { event: '*', schema: 'public', table: t }, planRec).subscribe(); });
+	demarrer();
 })();
 </script>
 </body>
