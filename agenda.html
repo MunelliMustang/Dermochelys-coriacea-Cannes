@@ -847,6 +847,59 @@ document.getElementById('bAdmin').addEventListener('click', function () {
     if (r.error) etat('⚠ ' + r.error.message);
   };
   ['reunions', 'reunion_reponses'].forEach(function (t) { sb.channel('agenda-' + t).on('postgres_changes', { event: '*', schema: 'public', table: t }, planRec).subscribe(); });
+
+	  // ===== Indisponibilité sur la journée =====
+  var absents = {};
+  var stA = document.createElement('style');
+  stA.textContent = '.case.indispo{background:repeating-linear-gradient(45deg,rgba(239,68,68,.45) 0 6px,rgba(239,68,68,.18) 6px 12px)}' +
+    '.pastille{background:#dc2626;color:#fff;border-radius:10px;padding:0 6px;font-size:11px}';
+  document.head.appendChild(stA);
+
+  var equipeBase = equipe;
+  equipe = function (k) {
+    return equipeBase(k).filter(function (r) {
+      return r.id === 'moi' ? data.humeur[k] !== 'absent' : (absents[k] || []).indexOf(r.id) < 0;
+    });
+  };
+
+  var rendreBase = rendre;
+  rendre = function () {
+    rendreBase();
+    var t = new Date(), lundi = t.getDate() - (t.getDay() + 6) % 7;
+    for (var n = 0; n < 21; n++) {
+      var k = cle(new Date(t.getFullYear(), t.getMonth(), lundi + n)), c = grille.children[7 + n];
+      if (k < cle(t)) continue;
+      if (data.humeur[k] === 'absent') c.classList.add('indispo');
+      var nbA = (absents[k] || []).length;
+      if (nbA) c.appendChild(el('span', 'pastille', '⛔ ' + nbA));
+    }
+  };
+
+  var popupBase = dessinerPopup;
+  dessinerPopup = function () {
+    popupBase();
+    var k = cle(jourOuvert), boite = voile.firstChild, moiAbsent = data.humeur[k] === 'absent';
+    var noms = (absents[k] || []).map(function (id) { return profils[id] || 'Anonyme'; });
+    if (moiAbsent) noms.unshift('vous');
+    var bloc = el('div', 'bloc');
+    if (noms.length) bloc.appendChild(el('div', '', '⛔ Indisponible toute la journée : ' + noms.join(', ')));
+    bloc.appendChild(bouton(moiAbsent ? 'Je suis de nouveau disponible' : 'Je ne suis pas dispo de la journée', function () {
+      if (moiAbsent) delete data.humeur[k]; else data.humeur[k] = 'absent';
+      sauver(); dessinerPopup();
+    }));
+    boite.insertBefore(bloc, boite.children[1]);
+  };
+
+  var rechargerAvant = recharger;
+  recharger = async function () {
+    if (!moi) return;
+    var r = await sb.from('humeurs').select('utilisateur,jour').eq('humeur', 'absent').neq('utilisateur', moi.id).gte('jour', cle(new Date()));
+    if (!r.error) {
+      absents = {};
+      r.data.forEach(function (a) { (absents[a.jour] = absents[a.jour] || []).push(a.utilisateur); });
+    }
+    await rechargerAvant();
+  };
 	demarrer();
 })();
 </script>
