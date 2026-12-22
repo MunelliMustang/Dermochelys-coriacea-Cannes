@@ -727,11 +727,12 @@ document.getElementById('bAdmin').addEventListener('click', function () {
 
 	// ===== Grille 3 semaines + réunions (à coller juste avant le dernier « demarrer(); ») =====
   var reunions = [], jourOuvert = null;
-  nb = 21;
+    var SEMAINES = 12;
+  nb = SEMAINES * 7;
   var st = document.createElement('style');
   st.textContent = 'main>.note,#plusJours,#legende{display:none}' +
     '.grille{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.grille>b{font-size:12px;color:var(--doux);text-align:center}' +
-    '.case{min-height:clamp(78px,calc((100dvh - 240px)/3),140px);background:var(--carte);color:var(--txt);border:1px solid var(--ligne);border-radius:8px;padding:4px;font:12px/1.5 system-ui;display:flex;flex-direction:column;align-items:flex-start;gap:2px;cursor:pointer;overflow:hidden;text-align:left}' +
+    '.case{min-height:max(78px,calc((100dvh - 170px)/3));background:var(--carte);color:var(--txt);border:1px solid var(--ligne);border-radius:8px;padding:4px;font:12px/1.5 system-ui;display:flex;flex-direction:column;align-items:flex-start;gap:2px;cursor:pointer;overflow:hidden;text-align:left}' +
     '.case.we{background:#201c18}.case.auj{border:2px solid var(--accent)}.case:disabled{opacity:.35;cursor:default}' +
     '.case i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:2px}.rdv{font-size:11px;border:1px solid var(--accent);border-radius:4px;padding:0 2px;background:var(--accent);white-space:nowrap}.rdv.prop{background:none;border-style:dashed}' +
     '.voile{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:10px}.boite{width:min(640px,100%);max-height:92dvh;overflow:auto;background:var(--bg);border-radius:14px;padding:10px}' +
@@ -809,12 +810,12 @@ document.getElementById('bAdmin').addEventListener('click', function () {
     var t = new Date(), auj = cle(t), lundi = t.getDate() - (t.getDay() + 6) % 7;
     grille.replaceChildren();
     ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].forEach(function (j) { grille.appendChild(el('b', '', j)); });
-    for (var n = 0; n < 21; n++) (function (dt) {
-      var k = cle(dt), c = el('button', 'case' + (n % 7 > 4 ? ' we' : '') + (k === auj ? ' auj' : ''));
+	for (var n = 0; n < SEMAINES * 7; n++) (function (dt) {
+	var k = cle(dt), c = el('button', 'case' + (n % 7 > 4 ? ' we' : '') + (k === auj ? ' auj' : ''));
       c.type = 'button'; c.disabled = k < auj;
       c.setAttribute('aria-label', dt.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
       var h = HUMEURS[data.humeur[k]];
-      c.appendChild(el('span', '', dt.getDate() + (h ? ' ' + h.e : '')));
+      c.appendChild(el('span', '', dt.getDate() + (dt.getDate() === 1 ? ' ' + dt.toLocaleDateString('fr-FR', { month: 'short' }) : '') + (h ? ' ' + h.e : '')));
       reunions.filter(function (m) { return m.jour === k; }).forEach(function (m) {
         var p = m.statut !== 'confirmee';
         c.appendChild(el('span', 'rdv' + (p ? ' prop' : ''), (p ? '◇' : '◆') + hm(m.debut)));
@@ -866,8 +867,8 @@ document.getElementById('bAdmin').addEventListener('click', function () {
   rendre = function () {
     rendreBase();
     var t = new Date(), lundi = t.getDate() - (t.getDay() + 6) % 7;
-    for (var n = 0; n < 21; n++) {
-      var k = cle(new Date(t.getFullYear(), t.getMonth(), lundi + n)), c = grille.children[7 + n];
+	for (var n = 0; n < SEMAINES * 7; n++) {
+	var k = cle(new Date(t.getFullYear(), t.getMonth(), lundi + n)), c = grille.children[7 + n];
       if (k < cle(t)) continue;
       if (data.humeur[k] === 'absent') c.classList.add('indispo');
       var nbA = (absents[k] || []).length;
