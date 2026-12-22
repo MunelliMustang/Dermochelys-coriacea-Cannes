@@ -724,8 +724,8 @@ document.getElementById('bAdmin').addEventListener('click', function () {
   }
   sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_IN') demarrer(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && moi) planRec(); });
-	
-  // ===== Grille 3 semaines + réunions (à coller juste avant le dernier « demarrer(); ») =====
+
+	// ===== Grille 3 semaines + réunions (à coller juste avant le dernier « demarrer(); ») =====
   var reunions = [], jourOuvert = null;
   nb = 21;
   var st = document.createElement('style');
@@ -768,9 +768,12 @@ document.getElementById('bAdmin').addEventListener('click', function () {
     function champ(type, hint, val) { var i = el('input'); i.type = type; i.placeholder = hint; i.value = val; i.setAttribute('aria-label', hint); f.appendChild(i); return i; }
     var titre = champ('text', 'Titre', ''), h1 = champ('time', 'Début', '14:00'), h2 = champ('time', 'Fin', '15:00'), lieu = champ('text', 'Lieu (facultatif)', '');
     titre.required = h1.required = h2.required = true;
+    var caseTous = el('label', 'note'), tous = el('input'); tous.type = 'checkbox'; tous.checked = true;
+    caseTous.append(tous, 'Tout le monde (même sans pseudo)'); f.appendChild(caseTous);
     var coches = Object.keys(profils).filter(function (id) { return id !== moi.id; }).map(function (id) {
-      var l = el('label', 'note'), c = el('input'); c.type = 'checkbox'; c.checked = true; c.value = id; l.append(c, profils[id]); f.appendChild(l); return c;
+      var l = el('label', 'note'), c = el('input'); c.type = 'checkbox'; c.checked = true; c.disabled = true; c.value = id; l.append(c, profils[id]); f.appendChild(l); return c;
     });
+    tous.addEventListener('change', function () { coches.forEach(function (c) { c.disabled = tous.checked; if (tous.checked) c.checked = true; }); });
     var ok = el('button', 'suite', 'Envoyer la proposition'); f.appendChild(ok);
     f.addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -779,9 +782,10 @@ document.getElementById('bAdmin').addEventListener('click', function () {
       ok.disabled = true;
       var r = await sb.from('reunions').insert({ titre: titre.value.trim(), jour: k, debut: min(h1.value), fin: min(h2.value), lieu: lieu.value.trim() }).select('id').single();
       if (r.error) { alert(r.error.message); ok.disabled = false; return; }
-      var lignes = coches.filter(function (c) { return c.checked; }).map(function (c) { return { reunion_id: r.data.id, utilisateur: c.value, reponse: null }; });
+      var lignes = coches.filter(function (c) { return !tous.checked && c.checked; }).map(function (c) { return { reunion_id: r.data.id, utilisateur: c.value, reponse: null }; });
       lignes.push({ reunion_id: r.data.id, utilisateur: moi.id, reponse: true });
       var r2 = await sb.from('reunion_reponses').insert(lignes);
+      if (!r2.error && tous.checked) r2 = await sb.rpc('inviter_tout_le_monde', { rid: r.data.id });
       if (r2.error) { alert(r2.error.message); await sb.from('reunions').delete().eq('id', r.data.id); }
       await recharger();
     });
